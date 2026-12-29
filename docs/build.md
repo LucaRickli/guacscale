@@ -2,15 +2,15 @@
 
 ## WebAssembly
 
-Manual instructions are available in [`wasm/`](/wasm/README.md).
+Manual instructions are available in [`package/tailscale/`](/package/tailscale/README.md) and [`package/ironRdp/`](/package/ironRdp/README.md).
 
 > [CI build workflows](https://github.com/lucarickli/guacscale/actions) also publish prebuilt artifacts.
 >
 > | Artifact        | Source                     | Description       |
 > | --------------- | -------------------------- | ----------------- |
 > | app-pkg         | dist/                      | Frontend build    |
-> | golang-wasm-pkg | src/lib/api/tsconnect/pkg/ | Golang WASM build |
-> | rust-wasm-pkg   | wasm/pkg/                  | Rust WASM build   |
+> | golang-wasm-pkg | package/tailscale/pkg/     | Golang WASM build |
+> | rust-wasm-pkg   | package/ironRdp/pkg/       | Rust WASM build   |
 
 ## Frontend
 
