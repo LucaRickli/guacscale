@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import ExternalLink from "lucide-svelte/icons/external-link";
-  import Plus from "lucide-svelte/icons/plus";
+  import ExternalLink from "@lucide/svelte/icons/external-link";
+  import Plus from "@lucide/svelte/icons/plus";
 
   import { type Ipn } from "$package/tailscale/ipn";
 

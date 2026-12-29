@@ -1,8 +1,8 @@
 import type { Component } from "svelte";
 
-import UsersIcon from "lucide-svelte/icons/users";
-import Server from "lucide-svelte/icons/server";
-import Cog from "lucide-svelte/icons/cog";
+import UsersIcon from "@lucide/svelte/icons/users";
+import Server from "@lucide/svelte/icons/server";
+import Cog from "@lucide/svelte/icons/cog";
 
 import Machines from "./Machines.svelte";
 import Settings from "./Settings.svelte";

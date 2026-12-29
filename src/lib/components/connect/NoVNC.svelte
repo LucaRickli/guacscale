@@ -2,8 +2,8 @@
   import NoVncClient from "@novnc/novnc/lib/rfb";
   import { onMount } from "svelte";
 
-  import TriangleAlert from "lucide-svelte/icons/triangle-alert";
-  import ArrowLeft from "lucide-svelte/icons/arrow-left";
+  import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 
   import { IpnRawTcpChannel } from "$package/tailscale";
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import MoreHorizontal from "lucide-svelte/icons/more-horizontal";
-  import ScreenShare from "lucide-svelte/icons/screen-share";
-  import ClockAlert from "lucide-svelte/icons/clock-alert";
-  import DoorOpen from "lucide-svelte/icons/door-open";
-  import Terminal from "lucide-svelte/icons/terminal";
+  import MoreHorizontal from "@lucide/svelte/icons/ellipsis";
+  import ScreenShare from "@lucide/svelte/icons/screen-share";
+  import ClockAlert from "@lucide/svelte/icons/clock-exclamation-point";
+  import DoorOpen from "@lucide/svelte/icons/door-open";
+  import Terminal from "@lucide/svelte/icons/terminal";
 
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
   import * as HoverCard from "$lib/components/ui/hover-card";
