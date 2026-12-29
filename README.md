@@ -5,7 +5,7 @@ A browser-based SSH, VNC and RDP client for [Headscale](https://github.com/juanf
 [![CI](https://github.com/lucarickli/guacscale/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/lucarickli/guacscale/actions/workflows/ci.yaml?query=branch%3Amain)
 
 <!-- TODO: Renovate Group -->
-<!-- ![Client Version](https://img.shields.io/badge/Client-v1.102.4-blue) -->
+<!-- ![Client Version](https://img.shields.io/badge/Client-v1.106.8-blue) -->
 
 ![/docs/media/preview-dark.png](/docs/media/preview.png)
 

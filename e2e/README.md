@@ -42,7 +42,7 @@ and traces as `e2e-report` when it fails. It is not a required check.
 | Service | Role |
 | --- | --- |
 | `caddy` | TLS for `https://headscale.test`: `/admin` goes to `guacscale`, the rest to `headscale` |
-| `headscale` | headscale 0.29.6 with the embedded DERP server |
+| `headscale` | headscale 0.29.9 with the embedded DERP server |
 | `guacscale` | The image built from the repository's `Dockerfile` and `dist/` |
 | `target` | `tailscale/tailscale` node `e2e-target`, with Tailscale SSH |
 | `bench`, `vnc` | Fixtures in the target's network namespace: `fixtures/bench/main.go` (TCP source, sink, echo, and a VNC proxy that closes after 5 s) and an Xvnc with a magenta screen |
