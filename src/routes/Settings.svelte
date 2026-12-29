@@ -15,7 +15,7 @@
 
   import Layout from "../Layout.svelte";
 
-  let theme = $state<"dark" | "light" | "system">($userPrefersMode);
+  let theme = $state<"dark" | "light" | "system">(userPrefersMode.current);
 
   $effect(() => {
     if (theme === "system") resetMode();
@@ -43,7 +43,7 @@
     >
       <Label class="[&:has([data-state=checked])>div]:border-primary">
         <RadioGroup.Item value="system" class="sr-only" />
-        {#if $systemPrefersMode === "light" || !$systemPrefersMode}
+        {#if systemPrefersMode.current === "light" || !systemPrefersMode.current}
           <div
             class="items-center rounded-md border-2 border-muted p-1 hover:border-accent"
           >
