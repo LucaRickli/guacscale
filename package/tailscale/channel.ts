@@ -115,6 +115,7 @@ export class IpnRawTcpChannel extends EventTarget implements RTCDataChannel {
           // console.debug("IpnRawTcpChannel readCallback:", wrapper.onmessage, data, stringifyBuffer(data));
           wrapper.onmessage?.({ data });
         },
+        closeCallback: (error) => wrapper.finish(error),
       }),
     );
 
@@ -130,11 +131,12 @@ export class IpnRawTcpChannel extends EventTarget implements RTCDataChannel {
   public readonly onbufferedamountlow: null = null;
   public readonly ordered: boolean = false;
   public readonly onopen: null = null;
-  public readonly onerror: null = null;
-  public readonly onclose: null = null;
+  // noVNC and IronRDP assign these.
+  public onerror: ((ev: Event) => void) | null = null;
+  public onclose: ((ev: Event) => void) | null = null;
   public readonly label: string = "IpnRawTcpChannel";
   public readonly binaryType: "arraybuffer" = "arraybuffer";
-  public readonly readyState: "open" = "open";
+  public readyState: RTCDataChannelState = "open";
   public readonly protocol: "wss" = "wss";
 
   public get remoteAddr(): string {
@@ -161,11 +163,27 @@ export class IpnRawTcpChannel extends EventTarget implements RTCDataChannel {
       return;
     }
     // console.debug("IpnRawTcpChannel send", data, stringifyBuffer(data));
-    this.tcp.write(data);
+    this.tcp.write(data).catch((error) => {
+      this.tcp.close();
+      this.finish(String(error));
+    });
   }
 
   public close(): void {
     this.tcp.close();
+    this.finish(null);
+  }
+
+  /** Every way the channel ends comes here; only the first one counts. */
+  protected finish(error: string | null) {
+    if (this.readyState === "closed") return;
+    this.readyState = "closed";
+    // Like a WebSocket: the events come after the call that closed it, so
+    // noVNC is done changing state before it sees them.
+    setTimeout(() => {
+      if (error) this.onerror?.(new ErrorEvent("error", { message: error }));
+      this.onclose?.(new Event("close"));
+    });
   }
 }
 

@@ -39,8 +39,9 @@ declare global {
       hostname: string;
       port: number;
       readCallback: (data: Uint8Array) => void;
+      /** Called once when the connection ends: null on a clean close. */
+      closeCallback?: (error: string | null) => void;
       connectTimeoutSeconds?: number;
-      writeBufferSizeInBytes?: number;
       readBufferSizeInBytes?: number;
     }): Promise<IPNTCPSession>;
     /** Experimental */

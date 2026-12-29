@@ -36,8 +36,6 @@ window.e2eTcp = (() => {
 
     return {
       read,
-      // Await each write: overlapping writes on one session share a buffer in
-      // Go (jsTCPSession.write) and can interleave.
       write: (data) => session.write(data),
       close: () => session.close(),
     };
@@ -75,14 +73,21 @@ window.e2eTcp = (() => {
     return { ok, bytes: n, ms };
   }
 
-  // The fixture replies with the sha256 of the n bytes it received.
-  async function upload(n, chunkSize = 64 * 1024) {
+  // The fixture replies with the sha256 of the n bytes it received. With
+  // overlap, writes are not awaited one by one, like IpnRawTcpChannel.send.
+  async function upload(n, chunkSize = 64 * 1024, overlap = false) {
     const data = randomBytes(n);
     const want = await sha256(data);
     const c = await open(9001);
     const start = performance.now();
     await c.write(lengthHeader(n));
-    for (let i = 0; i < n; i += chunkSize) await c.write(data.subarray(i, i + chunkSize));
+    const writes = [];
+    for (let i = 0; i < n; i += chunkSize) {
+      const write = c.write(data.subarray(i, i + chunkSize));
+      if (overlap) writes.push(write);
+      else await write;
+    }
+    await Promise.all(writes);
     const got = await c.read(32);
     const ms = performance.now() - start;
     await c.close();

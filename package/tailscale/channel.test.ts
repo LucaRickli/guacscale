@@ -112,7 +112,7 @@ describe("IpnRawTcpChannel", () => {
     expect(tcp.session.close).toHaveBeenCalledTimes(1);
   });
 
-  it.fails("known bug B2: close() fires onclose and sets readyState to closed", async () => {
+  it("close() fires onclose and sets readyState to closed", async () => {
     stubTcp();
     const channel: RTCDataChannel = await connect();
     const onclose = vi.fn();
@@ -124,7 +124,7 @@ describe("IpnRawTcpChannel", () => {
     expect(channel.readyState).toBe("closed");
   });
 
-  it.fails("known bug B2: a rejected write fires onerror and onclose", async () => {
+  it("a rejected write fires onerror and onclose", async () => {
     const tcp = stubTcp();
     const channel: RTCDataChannel = await connect();
     const onerror = vi.fn();
@@ -140,6 +140,27 @@ describe("IpnRawTcpChannel", () => {
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledTimes(1), { timeout: 200 });
     expect(onerror).toHaveBeenCalledTimes(1);
     expect(channel.readyState).toBe("closed");
+  });
+});
+
+describe("IpnRawTcpChannel close from Go", () => {
+  it("fires onclose once, and onerror first when Go passes an error", async () => {
+    const tcp = stubTcp();
+    const clean: RTCDataChannel = await connect();
+    const failed: RTCDataChannel = await connect();
+    const events: string[] = [];
+    clean.onclose = () => events.push("clean close");
+    failed.onerror = (e) => events.push(`error ${(e as ErrorEvent).message}`);
+    failed.onclose = () => events.push("failed close");
+
+    // stubTcp keeps the config of the last connect, so finish the clean one by hand.
+    tcp.config().closeCallback!("connection reset");
+    clean.close();
+    clean.close();
+
+    await vi.waitFor(() => expect(events).toHaveLength(3), { timeout: 200 });
+    expect(events).toEqual(["error connection reset", "failed close", "clean close"]);
+    expect([clean.readyState, failed.readyState]).toEqual(["closed", "closed"]);
   });
 });
 
