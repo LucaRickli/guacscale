@@ -1,5 +1,5 @@
 <script lang="ts">
-  import NoVncClient from "@novnc/novnc/lib/rfb";
+  import NoVncClient from "@novnc/novnc";
   import { onMount } from "svelte";
 
   import TriangleAlert from "@lucide/svelte/icons/triangle-exclamation-point";

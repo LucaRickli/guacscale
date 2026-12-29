@@ -2,13 +2,13 @@
   "version": "5",
   "specifiers": {
     "npm:@lucide/svelte@^1.96.0": "1.96.0_svelte@5.63.0",
-    "npm:@novnc/novnc@1.5.0": "1.5.0",
+    "npm:@novnc/novnc@1.7.0": "1.7.0",
     "npm:@sveltejs/vite-plugin-svelte@^7.4.0": "7.4.0_svelte@5.63.0_vite@8.4.6_@types+node@22.20.8_yaml@2.9.1",
     "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.4.6_@types+node@22.20.8_yaml@2.9.1",
     "npm:@tsconfig/svelte@^5.0.9": "5.0.9",
     "npm:@types/golang-wasm-exec@^1.15.2": "1.15.2",
     "npm:@types/node@^22.20.8": "22.20.8",
-    "npm:@types/novnc__novnc@^1.5.0": "1.6.0",
+    "npm:@types/novnc__novnc@^1.7.0": "1.7.0",
     "npm:@types/qrcode-svg@^1.1.5": "1.1.5",
     "npm:@xterm/addon-fit@0.11": "0.11.0",
     "npm:@xterm/addon-web-links@0.12": "0.12.0",
@@ -881,8 +881,8 @@
         "svelte"
       ]
     },
-    "@novnc/novnc@1.5.0": {
-      "integrity": "sha512-4yGHOtUCnEJUCsgEt/L78eeJu00kthurLBWXFiaXfonNx0pzbs6R/3gJb1byZe6iAE8V9MF0syQb0xIL8MSOtQ=="
+    "@novnc/novnc@1.7.0": {
+      "integrity": "sha512-ucEJOx4T2avIRCleodk7YobZj5O2Ga2AeLfQ69A/yjG9HHba2+PDgwSkN3FttrmG+70ZGx21sElNFouK13RzyA=="
     },
     "@oxc-project/types@0.164.0": {
       "integrity": "sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g=="
@@ -1342,8 +1342,8 @@
         "undici-types"
       ]
     },
-    "@types/novnc__novnc@1.6.0": {
-      "integrity": "sha512-kIH/PQACbf9qj6whiSXRKECpyzgs6IFNVsW4wohyqQUZfQHdLhuGRMLi9XEhBiISSh0lKCSbBa7kScuPu9Gk+Q=="
+    "@types/novnc__novnc@1.7.0": {
+      "integrity": "sha512-AvKDMuBFo+yBRIWIjSnTvrSPdTn6VeGuq1QEAepF9BqbQkLE+y/ltgRTiB/Gk2RRm3T+xikh0OKqhvYQIUh84A=="
     },
     "@types/qrcode-svg@1.1.5": {
       "integrity": "sha512-GjkD+HB8S1wrIsf3skHDtcYBjzNhTxocMbX+wG166xDkaVOnLiMUla7bLjbwxo6mMvqqWQNP0Dk8nkIeizSmnw=="
@@ -3360,13 +3360,13 @@
     "packageJson": {
       "dependencies": [
         "npm:@lucide/svelte@^1.96.0",
-        "npm:@novnc/novnc@1.5.0",
+        "npm:@novnc/novnc@1.7.0",
         "npm:@sveltejs/vite-plugin-svelte@^7.4.0",
         "npm:@tailwindcss/vite@^4.3.5",
         "npm:@tsconfig/svelte@^5.0.9",
         "npm:@types/golang-wasm-exec@^1.15.2",
         "npm:@types/node@^22.20.8",
-        "npm:@types/novnc__novnc@^1.5.0",
+        "npm:@types/novnc__novnc@^1.7.0",
         "npm:@types/qrcode-svg@^1.1.5",
         "npm:@xterm/addon-fit@0.11",
         "npm:@xterm/addon-web-links@0.12",
