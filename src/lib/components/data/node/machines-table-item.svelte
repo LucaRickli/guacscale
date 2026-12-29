@@ -23,7 +23,7 @@
   let { peer }: Props = $props();
 
   let user = $derived(
-    $netMap?.users[Number("0x" + peer.user?.replace(/^userid:/, ""))],
+    $netMap?.users[Number(peer.user?.replace(/^userid:/, ""))],
   );
 
   function parseName(name: string): string {
@@ -58,7 +58,7 @@
               <!-- <Avatar.Image src={user.avatar} alt={user.name} /> -->
               <Avatar.Fallback class="rounded-lg">
                 {shortName(
-                  user?.DisplayName || user?.LoginName || user?.ID.toString(16),
+                  user?.DisplayName || user?.LoginName || user?.ID.toString(),
                 )}
               </Avatar.Fallback>
             </Avatar.Root>

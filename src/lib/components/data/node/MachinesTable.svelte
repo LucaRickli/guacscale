@@ -25,7 +25,7 @@
   const osRegex = /^os:(\S+)$/i;
 
   let filters = $derived({
-    /** with `userid:` prefix (hex) */
+    /** with `userid:` prefix */
     users: filter.split(/\s+/gm).filter((i) => i?.length && userRegex.test(i)),
     /** without `os:` prefix, in lowercase */
     os: filter
@@ -99,23 +99,23 @@
           {#each Object.values($netMap?.users || {}) as user}
             <DropdownMenu.CheckboxItem
               checked={!filters.users.length ||
-                filters.users.includes(`userid:${user.ID.toString(16)}`)}
+                filters.users.includes(`userid:${user.ID}`)}
               onclick={() => {
                 if (
                   filters.users.length &&
-                  filters.users.includes("userid:" + user.ID.toString(16))
+                  filters.users.includes("userid:" + user.ID)
                 ) {
                   filter = filter
                     .replaceAll(
                       new RegExp(
-                        `(?<!\\S)userid:${user.ID.toString(16)}(?!\\S)`,
+                        `(?<!\\S)userid:${user.ID}(?!\\S)`,
                         "g"
                       ),
                       " "
                     )
                     .trim();
                 } else {
-                  filter = `${filter.trim()} userid:${user.ID.toString(16)}`
+                  filter = `${filter.trim()} userid:${user.ID}`
                     .trim()
                     .replaceAll(/\s+/g, " ");
                 }
@@ -204,7 +204,7 @@
   </Table.Header>
 
   <Table.Body class="!whitespace-nowrap">
-    {#if $netMap?.self && filterPeer( { os: "js", user: `userid:${window.ipnProfiles?.currentProfile?.Config.UserProfile.ID.toString(16)}`, name: $netMap.self.name } )}
+    {#if $netMap?.self && filterPeer( { os: "js", user: `userid:${window.ipnProfiles?.currentProfile?.Config.UserProfile.ID}`, name: $netMap.self.name } )}
       <Table.Row>
         <Table.Cell class="space-y-1 !align-top">
           <p class="font-semibold">
