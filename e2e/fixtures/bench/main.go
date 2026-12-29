@@ -7,13 +7,12 @@
 //	:9001 sink    read N the same way, then N bytes; reply with their sha256
 //	:9002 echo    send back everything it receives
 //	:5901 vnc     proxy to the VNC server on :5900 that closes the connection
-//	              after -close-after, to test that a remote close reaches the UI
+//	              after 5 s, to test that a remote close reaches the UI
 package main
 
 import (
 	"crypto/sha256"
 	"encoding/binary"
-	"flag"
 	"io"
 	"log"
 	"math/rand/v2"
@@ -22,13 +21,11 @@ import (
 )
 
 func main() {
-	closeAfter := flag.Duration("close-after", 5*time.Second, "lifetime of a :5901 connection")
-	flag.Parse()
 
 	go serve(":9000", source)
 	go serve(":9001", sink)
 	go serve(":9002", func(c net.Conn) { io.Copy(c, c) })
-	serve(":5901", func(c net.Conn) { closingProxy(c, "127.0.0.1:5900", *closeAfter) })
+	serve(":5901", func(c net.Conn) { closingProxy(c, "127.0.0.1:5900", 5*time.Second) })
 }
 
 func serve(addr string, handle func(net.Conn)) {

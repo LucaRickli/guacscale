@@ -47,7 +47,6 @@ export interface HeadscaleNode {
   id: string;
   name: string;
   givenName: string;
-  online: boolean;
 }
 
 /** GET /api/v1/node, the REST form of `headscale nodes list -o json`. */

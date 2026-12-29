@@ -16,7 +16,7 @@ test("T5: raw TCP keeps data intact and in order", async ({ page }) => {
     "1000 echoed messages in order",
   ).toBe(true);
 
-  // 4 streams, each downloading and uploading at the same time.
+  // 4 downloads and 4 uploads at the same time, one connection each.
   const parallel = await page.evaluate(
     (n) =>
       Promise.all(
@@ -24,5 +24,5 @@ test("T5: raw TCP keeps data intact and in order", async ({ page }) => {
       ),
     2 * MiB,
   );
-  expect(parallel.map((r) => r.ok), "4 parallel streams, sha256").toEqual(Array(8).fill(true));
+  expect(parallel.map((r) => r.ok), "8 parallel connections, sha256").toEqual(Array(8).fill(true));
 });

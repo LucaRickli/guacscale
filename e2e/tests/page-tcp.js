@@ -128,7 +128,7 @@ window.e2eTcp = (() => {
         await c.write(new Uint8Array([1]));
         await c.read(1);
         await c.close();
-        return i;
+        return;
       } catch (err) {
         if (i === tries) throw err;
       }

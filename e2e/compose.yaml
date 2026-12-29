@@ -104,7 +104,6 @@ services:
       CI: ${CI:-}
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       HEADSCALE_API_KEY: ${HEADSCALE_API_KEY:-}
-      NODE_EXTRA_CA_CERTS: /certs/ca.pem
     volumes:
       - ./:/e2e:z
       - certs:/certs:ro

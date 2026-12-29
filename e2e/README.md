@@ -81,7 +81,7 @@ Choices:
 | T1 | `login.spec.ts` | Auth key login reaches Running; the machine list shows the target as connected with SSH |
 | T2 | `ssh.spec.ts` | SSH through the terminal UI as root; a command's output shows in the terminal |
 | T3 | `vnc.spec.ts` | VNC through the UI; the canvas shows the fixture's magenta screen |
-| T5 | `tcp.spec.ts` | `window.ipn.tcp`: 8 MiB each way with sha256, 1000 echoed messages in order, 4 parallel streams each downloading and uploading 2 MiB |
+| T5 | `tcp.spec.ts` | `window.ipn.tcp`: 8 MiB each way with sha256, 1000 echoed messages in order, 4 downloads and 4 uploads of 2 MiB in parallel |
 | T6 | `vnc.spec.ts` | **Expected to fail.** The fixture closes a VNC connection; the UI should show the connect form again |
 | T7 | `tabs.spec.ts` | Two tabs with the same identity hold 2 map sessions in headscale, then 1 after closing one |
 | T8 | `reload.spec.ts` | After 2 reloads the node keeps its ID, hostname and given name, and no node is added |
