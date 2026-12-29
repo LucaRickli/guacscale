@@ -76,6 +76,8 @@ export default defineConfig(({}) => {
     },
     test: {
       environment: "happy-dom",
+      // e2e/ holds Playwright specs.
+      include: ["{src,package}/**/*.test.ts"],
     },
   };
 });
