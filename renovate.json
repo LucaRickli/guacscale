@@ -2,5 +2,22 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "README badge with the bundled Tailscale client version",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": ["img\\.shields\\.io/badge/Tailscale_client-(?<currentValue>v[0-9.]+)-blue"],
+      "depNameTemplate": "tailscale.com",
+      "datasourceTemplate": "go"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Update the badge in the same pull request as go.mod",
+      "matchPackageNames": ["tailscale.com"],
+      "groupName": "tailscale"
+    }
   ]
 }
