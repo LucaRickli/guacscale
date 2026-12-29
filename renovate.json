@@ -11,6 +11,14 @@
       "matchStrings": ["img\\.shields\\.io/badge/Tailscale_client-(?<currentValue>v[0-9.]+)-blue"],
       "depNameTemplate": "tailscale.com",
       "datasourceTemplate": "go"
+    },
+    {
+      "customType": "regex",
+      "description": "Playwright image in the inline Dockerfile of the e2e stack",
+      "managerFilePatterns": ["/^e2e/compose\\.yaml$/"],
+      "matchStrings": ["FROM mcr\\.microsoft\\.com/playwright:(?<currentValue>v[0-9.]+)-noble"],
+      "depNameTemplate": "mcr.microsoft.com/playwright",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -18,6 +26,17 @@
       "description": "Update the badge in the same pull request as go.mod",
       "matchPackageNames": ["tailscale.com"],
       "groupName": "tailscale"
+    },
+    {
+      "description": "The browsers in the image must match @playwright/test",
+      "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+      "groupName": "playwright"
+    },
+    {
+      "description": "The e2e target stays older than the browser client on purpose",
+      "matchFileNames": ["e2e/compose.yaml"],
+      "matchPackageNames": ["tailscale/tailscale"],
+      "enabled": false
     }
   ]
 }
