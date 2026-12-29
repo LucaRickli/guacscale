@@ -429,7 +429,7 @@ func TestNewJSNetMapJSON(t *testing.T) {
 			(&tailcfg.Node{
 				ID:        7,
 				Name:      "peer.tail.example.",
-				User:      1,
+				User:      12, // two digits pin the decimal "userid:12"
 				Addresses: []netip.Prefix{netip.MustParsePrefix("100.64.0.2/32")},
 				Created:   created,
 				LastSeen:  &lastSeen,
@@ -447,7 +447,7 @@ func TestNewJSNetMapJSON(t *testing.T) {
 			(&tailcfg.Node{ID: 8, Hostinfo: (&tailcfg.Hostinfo{Hostname: "hello"}).View()}).View(),
 		},
 		UserProfiles: map[tailcfg.UserID]tailcfg.UserProfileView{
-			1: (&tailcfg.UserProfile{ID: 1, LoginName: "alice@example.com", DisplayName: "Alice"}).View(),
+			12: (&tailcfg.UserProfile{ID: 12, LoginName: "alice@example.com", DisplayName: "Alice"}).View(),
 		},
 	}
 
@@ -490,7 +490,7 @@ const netMapGolden = `{
       "lastSeen": "2026-01-02T04:04:05Z",
       "os": "linux",
       "osVersion": "6.1",
-      "user": "userid:1",
+      "user": "userid:12",
       "tags": null,
       "routes": [
         "10.0.0.0/24"
@@ -524,8 +524,8 @@ const netMapGolden = `{
     }
   ],
   "users": {
-    "1": {
-      "ID": 1,
+    "12": {
+      "ID": 12,
       "LoginName": "alice@example.com",
       "DisplayName": "Alice"
     }
