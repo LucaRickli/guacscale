@@ -52,6 +52,9 @@ jobs:
       - name: Vet
         run: go vet ./package/tailscale/
 
+      - name: Test
+        run: go test -exec "$PWD/scripts/go-js-wasm-exec" ./package/tailscale/
+
       - name: Build
         run: |
           ts="$(go list -m -f '{{.Version}}' tailscale.com)"
@@ -111,6 +114,9 @@ jobs:
 
       - name: Install dependencies
         run: deno install
+
+      - name: Test
+        run: deno task test:unit
 
       - name: Set version
         run: |
