@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -72,6 +73,9 @@ export default defineConfig(({}) => {
     server: {},
     optimizeDeps: {
       exclude: ["node:fs", "fs"],
+    },
+    test: {
+      environment: "happy-dom",
     },
   };
 });
