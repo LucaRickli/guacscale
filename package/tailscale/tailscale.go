@@ -88,11 +88,10 @@ func newIPN(jsConfig js.Value) map[string]any {
 		authKey = jsAuthKey.String()
 	}
 
+	// Empty means: keep the current profile's hostname (see run).
 	var hostname string
 	if jsHostname := jsConfig.Get("hostname"); jsHostname.Type() == js.TypeString {
 		hostname = jsHostname.String()
-	} else {
-		hostname = generateHostname()
 	}
 
 	routeAll := false
@@ -360,12 +359,21 @@ func (i *jsIPN) run(jsCallbacks js.Value) {
 	})
 	<-watchAdded
 
+	// UpdatePrefs replaces the saved hostname, so reuse it or every page
+	// load renames the node.
+	hostname := i.hostname
+	if hostname == "" {
+		if hostname = i.lb.Prefs().Hostname(); hostname == "" {
+			hostname = generateHostname()
+		}
+	}
+
 	go func() {
 		err := i.lb.Start(ipn.Options{
 			UpdatePrefs: &ipn.Prefs{
 				ControlURL:    i.controlURL,
 				RouteAll:      i.routeAll,
-				Hostname:      i.hostname,
+				Hostname:      hostname,
 				AdvertiseTags: i.advertiseTags,
 				WantRunning:   true,
 				CorpDNS:       true,
