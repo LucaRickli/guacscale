@@ -122,7 +122,9 @@ jobs:
         run: deno task check
 
       - name: Build
-        run: deno task build
+        run: |
+          deno task build
+          cp LICENSE dist/LICENSE
 
       - uses: actions/upload-artifact@v7
         with:
@@ -183,6 +185,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp LICENSE dist/LICENSE
           zip -r "guacscale-$VERSION.zip" dist -x dist/frontend.go
           gh release upload "$VERSION" "guacscale-$VERSION.zip"
