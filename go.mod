@@ -1,4 +1,4 @@
-module github.com/rickli-cloud/headscale-console
+module github.com/lucarickli/guacscale
 
 go 1.26.6
 

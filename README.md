@@ -1,6 +1,8 @@
-# Headscale Console
+# Guacscale
 
-[![Unstable release](https://github.com/rickli-cloud/headscale-console/actions/workflows/unstable.yaml/badge.svg)](https://github.com/rickli-cloud/headscale-console/actions/workflows/unstable.yaml)
+A browser-based SSH, VNC and RDP client for [Headscale](https://github.com/juanfont/headscale) and other Tailscale control servers.
+
+[![Unstable release](https://github.com/lucarickli/guacscale/actions/workflows/unstable.yaml/badge.svg)](https://github.com/lucarickli/guacscale/actions/workflows/unstable.yaml)
 
 <!-- TODO: Renovate Group -->
 <!-- ![Client Version](https://img.shields.io/badge/Client-v1.102.4-blue) -->
@@ -28,9 +30,9 @@
 
 ## How it works
 
-Headscale Console is essentially a Tailscale client packaged as a web application.
+Guacscale is essentially a Tailscale client packaged as a web application.
 
-> To understand what makes Headscale Console special, it's helpful to know the security rules that all web browsers must follow.
+> To understand what makes Guacscale special, it's helpful to know the security rules that all web browsers must follow.
 
 ### Browser Security Sandbox
 
@@ -40,7 +42,7 @@ This crucial security feature prevents malicious sites from using your browser t
 
 ### The Solution
 
-Headscale Console cleverly works around this limitation by combining two key technologies:
+Guacscale cleverly works around this limitation by combining two key technologies:
 
 - **Headscale's DERP Relays:** Headscale uses a technology called [DERP (Designated Encrypted Relay for Packets)](https://tailscale.com/kb/1257/connection-types#relayed-connections) to create a secure, encrypted tunnel between your devices, even if they are behind complex firewalls. Crucially, connections to DERP relays are made using **WebSockets**.
 
@@ -56,11 +58,11 @@ Missing protocols are implemented using WASM or JavaScript with existing battle-
 
 Thoughtful feedback is always appreciated, whether it's related to design decisions, usability, or ideas for improvement. Feel free to open an issue to start a conversation. While not every suggestion can be implemented, each one is reviewed and considered with care.
 
-Contributions are welcome! However, to avoid wasted effort, please open an issue first to discuss any significant changes before submitting a pull request. Bug fixes, improvements, and well-scoped features are especially appreciated — just make sure they align with the project's direction.
+Contributions are welcome. Read [CONTRIBUTING.md](/CONTRIBUTING.md) before you open a pull request: open an issue first for anything bigger than a small bug fix, and **disclose AI-generated content**. Pull requests with undisclosed AI-generated content are closed.
 
 ## License
 
-[MIT License](https://github.com/rickli-cloud/headscale-console/blob/main/LICENSE) - Copyright (c) 2025 rickli-cloud
+[MIT License](https://github.com/lucarickli/guacscale/blob/main/LICENSE) - Copyright (c) 2025 Luca Rickli
 
 Made with ❤️ for secure and hassle-free remote access.
 

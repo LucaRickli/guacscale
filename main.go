@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/rickli-cloud/headscale-console/cmd"
+	"github.com/lucarickli/guacscale/cmd"
 )
 
 func main() {

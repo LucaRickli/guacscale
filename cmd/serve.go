@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	frontend "github.com/rickli-cloud/headscale-console/dist"
+	frontend "github.com/lucarickli/guacscale/dist"
 )
 
 func init() {

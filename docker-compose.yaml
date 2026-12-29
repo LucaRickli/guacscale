@@ -65,9 +65,9 @@ services:
       traefik:
         condition: service_started
 
-  headscale-console:
-    image: ghcr.io/rickli-cloud/headscale-console:${HEADSCALE_CONSOLE_VERSION:-latest}
-    container_name: headscale-console
+  guacscale:
+    image: ghcr.io/lucarickli/guacscale:${GUACSCALE_VERSION:-latest}
+    container_name: guacscale
     restart: always
     command: serve
     expose:
@@ -76,7 +76,7 @@ services:
       - proxy
     labels:
       traefik.enable: true
-      traefik.http.routers.headscale-console.rule: Host(`${HEADSCALE_SERVER_HOSTNAME:?required}`) && PathPrefix(`/admin`)
-      traefik.http.routers.headscale-console.entrypoints: https
-      traefik.http.routers.headscale-console.tls.certresolver: letsencrypt
-      traefik.http.services.headscale-console.loadbalancer.server.port: 3000
+      traefik.http.routers.guacscale.rule: Host(`${HEADSCALE_SERVER_HOSTNAME:?required}`) && PathPrefix(`/admin`)
+      traefik.http.routers.guacscale.entrypoints: https
+      traefik.http.routers.guacscale.tls.certresolver: letsencrypt
+      traefik.http.services.guacscale.loadbalancer.server.port: 3000
