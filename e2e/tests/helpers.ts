@@ -75,17 +75,6 @@ export async function activeConnections(): Promise<Record<string, number>> {
   );
 }
 
-/** Sum of each headscale Prometheus counter whose name starts with prefix. */
-export async function counters(prefix: string): Promise<Record<string, number>> {
-  const text = await (await fetch("http://headscale:9090/metrics")).text();
-  const sums: Record<string, number> = {};
-  for (const line of text.split("\n")) {
-    const m = line.match(/^(\w+)(?:\{[^}]*\})? (\S+)$/);
-    if (m && m[1].startsWith(prefix)) sums[m[1]] = (sums[m[1]] ?? 0) + Number(m[2]);
-  }
-  return sums;
-}
-
 /** Writes a JSON result to e2e/results/ (uploaded by CI). */
 export function writeResult(name: string, data: unknown) {
   const dir = `${import.meta.dirname}/../results`;

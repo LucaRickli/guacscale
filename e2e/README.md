@@ -28,7 +28,6 @@ Output, all gitignored:
 | Path | Content |
 | --- | --- |
 | `results/baseline.json` | B1 numbers |
-| `results/t7-two-tabs.json` | T7 measurements |
 | `results/compose.log` | Logs of every container, with timestamps |
 | `playwright-report/`, `test-results/` | HTML report, and traces of failed tests |
 
@@ -100,9 +99,7 @@ the test as failed if it starts passing.
 
 **T7.** The signal is the session count per node from headscale's batcher. It
 was 1, then 2, then 1 in every run so far. Expect 1 throughout once tabs share
-one client. The test also records, for each 15 s window, headscale's
-`mapresponse` counters and the first tab's log lines per minute. These are only
-measurements: other nodes joining and leaving add noise.
+one client. It does not measure map traffic or log volume.
 
 ## Known limits
 
