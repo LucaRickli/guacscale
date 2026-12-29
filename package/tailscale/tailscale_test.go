@@ -162,8 +162,8 @@ func TestTCPOptionNames(t *testing.T) {
 
 	t.Run("buffer sizes", func(t *testing.T) {
 		b := newBuilder()
-		// index.ts and tsconnect.d.ts spell it readBufferSizeInBytes, Go reads
-		// ReadBufferSizeInBytes, so the 4 MiB that index.ts asks for is ignored.
+		// channel.ts and tsconnect.d.ts spell it readBufferSizeInBytes, Go reads
+		// ReadBufferSizeInBytes, so the 4 MiB that channel.ts asks for is ignored.
 		b.setBufferSizes(config(map[string]any{"readBufferSizeInBytes": 4 << 20, "writeBufferSizeInBytes": 32}))
 		if b.readBufferSize != defaultTCPReadBufferSizeBytes || b.writeBufferSize != 32 {
 			t.Errorf("read %d write %d, want %d and 32", b.readBufferSize, b.writeBufferSize, defaultTCPReadBufferSizeBytes)

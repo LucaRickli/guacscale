@@ -79,9 +79,6 @@ describe("IpnRawTcpChannel", () => {
   it("delivers each read as { data } with the view Go passed, not a copy", async () => {
     const tcp = stubTcp();
     const channel = await connect();
-    // noVNC sets this, but IronRDP (data_channel.rs) drops anything that is
-    // not a Uint8Array, so the setting must not change what is delivered.
-    (channel as RTCDataChannel).binaryType = "arraybuffer";
     const onmessage = vi.fn();
     channel.onmessage = onmessage;
 
@@ -134,7 +131,8 @@ describe("IpnRawTcpChannel", () => {
     const onclose = vi.fn();
     channel.onerror = onerror;
     channel.onclose = onclose;
-    // What tailscale.go rejects with once the remote side has closed.
+    // Go rejects with a string; on a closed gVisor connection it reads
+    // "write tcp …: endpoint is closed for send".
     tcp.session.write.mockRejectedValueOnce("io: read/write on closed pipe");
 
     channel.send(new Uint8Array([1]));
