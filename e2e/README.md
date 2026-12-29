@@ -85,6 +85,7 @@ Choices:
 | T6 | `vnc.spec.ts` | The fixture closes a VNC connection after 5 s; the UI shows the connect form again |
 | T7 | `tabs.spec.ts` | Two tabs with the same identity hold 2 map sessions in headscale, then 1 after closing one |
 | T8 | `reload.spec.ts` | After 2 reloads the node keeps its ID, hostname and given name, and no node is added |
+| T9 | `sw.spec.ts` | The build's `sw.js` registers and activates |
 | B1 | `bench.spec.ts` | Download and upload MB/s (median of 5 runs of 8 MiB) and 64-byte echo round trip p50/p95/p99 over `window.ipn.tcp`. Writes `results/baseline.json`; no thresholds |
 
 T4 (RDP) is not covered yet: it needs an RDP server that works with IronRDP
