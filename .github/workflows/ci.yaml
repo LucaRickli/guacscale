@@ -137,6 +137,42 @@ jobs:
           name: app-pkg
           path: dist/
 
+  e2e:
+    needs: typescript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-pkg
+          path: dist/
+
+      # Below the job timeout, so the uploads and teardown still run on a hang.
+      - name: Run e2e tests
+        timeout-minutes: 12
+        run: e2e/run.sh
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-results
+          path: e2e/results/
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+
+      # run.sh tears down on exit; this also covers a cancelled run.
+      - name: Tear down
+        if: always()
+        run: docker compose -f e2e/compose.yaml --profile test down --volumes --remove-orphans
+
   image:
     needs:
       - golang

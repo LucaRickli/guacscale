@@ -1,0 +1,14 @@
+{
+	admin off
+}
+
+# One origin for the app and headscale, as in docs/deploy.md.
+https://headscale.test {
+	tls /certs/leaf.pem /certs/leaf-key.pem
+	handle /admin* {
+		reverse_proxy guacscale:3000
+	}
+	handle {
+		reverse_proxy headscale:8080
+	}
+}

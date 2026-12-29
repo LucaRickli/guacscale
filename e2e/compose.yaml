@@ -1,0 +1,113 @@
+# End-to-end stack. Start it with ./run.sh, which also creates the keys.
+# Bind mounts use :z so SELinux hosts (Fedora) allow them; elsewhere a no-op.
+name: gs-test-e2e
+
+services:
+  certs:
+    build:
+      dockerfile_inline: |
+        FROM alpine:3.25
+        RUN apk add --no-cache openssl
+    command: [sh, /certs.sh]
+    volumes:
+      - ./certs.sh:/certs.sh:ro,z
+      - certs:/certs
+
+  headscale:
+    image: headscale/headscale:0.29.6
+    command: serve
+    environment:
+      # Lets the tests read /debug/batcher from another container.
+      TS_DEBUG_KEY_PATH: /etc/headscale/debugkey
+    volumes:
+      - ./headscale:/etc/headscale:ro,z
+    tmpfs:
+      - /var/lib/headscale
+      - /var/run/headscale
+    healthcheck:
+      test: [CMD, headscale, health]
+      interval: 2s
+      retries: 30
+
+  guacscale:
+    build:
+      context: ..
+    image: gs-test-guacscale:e2e
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - certs:/certs:ro
+    networks:
+      default:
+        # The browser and the target node both reach headscale by this name.
+        aliases: [headscale.test]
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+      headscale:
+        condition: service_healthy
+      guacscale:
+        condition: service_started
+
+  # The tailnet node under test. Userspace networking (the image default)
+  # forwards inbound tailnet connections to the fixtures below, which share its
+  # network namespace.
+  target:
+    image: tailscale/tailscale:v1.102.4
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: e2e-target
+      TS_EXTRA_ARGS: --login-server=https://headscale.test --ssh
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9099
+      SSL_CERT_FILE: /certs/ca.pem
+    volumes:
+      - certs:/certs:ro
+    tmpfs:
+      - /var/lib/tailscale
+    depends_on: [caddy]
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:9099/healthz]
+      interval: 2s
+      retries: 30
+
+  bench:
+    build: fixtures/bench
+    network_mode: service:target
+    depends_on: [target]
+
+  vnc:
+    build: fixtures/vnc
+    # Without it the shell is PID 1 and ignores SIGTERM: 10 s per teardown.
+    init: true
+    network_mode: service:target
+    depends_on: [target]
+
+  playwright:
+    # certutil to trust the CA. It must come from this image: an NSS database
+    # written by a newer NSS (Alpine's) loses its trust flags here.
+    build:
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/playwright:v1.66.1-noble
+        RUN apt-get update && apt-get install -y --no-install-recommends libnss3-tools && rm -rf /var/lib/apt/lists/*
+    image: gs-test-playwright:e2e
+    profiles: [test]
+    # The host user, so results and node_modules in the bind mount stay theirs.
+    user: ${HOST_UID:-1000}:${HOST_GID:-1000}
+    working_dir: /e2e
+    shm_size: 1gb
+    environment:
+      HOME: /tmp/home
+      CI: ${CI:-}
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      HEADSCALE_API_KEY: ${HEADSCALE_API_KEY:-}
+    volumes:
+      - ./:/e2e:z
+      - certs:/certs:ro
+    entrypoint: [sh, /e2e/playwright.sh]
+
+volumes:
+  certs:
