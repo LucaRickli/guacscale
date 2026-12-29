@@ -10,9 +10,9 @@
     "npm:@types/node@^22.20.8": "22.20.8",
     "npm:@types/novnc__novnc@^1.5.0": "1.6.0",
     "npm:@types/qrcode-svg@^1.1.5": "1.1.5",
-    "npm:@xterm/addon-fit@0.10": "0.10.0_@xterm+xterm@5.5.0",
-    "npm:@xterm/addon-web-links@0.11": "0.11.0_@xterm+xterm@5.5.0",
-    "npm:@xterm/xterm@^5.5.0": "5.5.0",
+    "npm:@xterm/addon-fit@0.11": "0.11.0",
+    "npm:@xterm/addon-web-links@0.12": "0.12.0",
+    "npm:@xterm/xterm@6": "6.0.0",
     "npm:bits-ui@^2.24.4": "2.24.4_svelte@5.63.0_@sveltejs+vite-plugin-svelte@7.4.0_@types+node@22.20.8_vite@8.4.6_yaml@2.9.1",
     "npm:clsx@^2.1.1": "2.1.1",
     "npm:dotenv@^17.4.2": "17.4.2",
@@ -1379,20 +1379,14 @@
     "@vitest/spy@5.1.2": {
       "integrity": "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="
     },
-    "@xterm/addon-fit@0.10.0_@xterm+xterm@5.5.0": {
-      "integrity": "sha512-UFYkDm4HUahf2lnEyHvio51TNGiLK66mqP2JoATy7hRZeXaGMRDr00JiSF7m63vR5WKATF605yEggJKsw0JpMQ==",
-      "dependencies": [
-        "@xterm/xterm"
-      ]
+    "@xterm/addon-fit@0.11.0": {
+      "integrity": "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="
     },
-    "@xterm/addon-web-links@0.11.0_@xterm+xterm@5.5.0": {
-      "integrity": "sha512-nIHQ38pQI+a5kXnRaTgwqSHnX7KE6+4SVoceompgHL26unAxdfP6IPqUTSYPQgSwM56hsElfoNrrW5V7BUED/Q==",
-      "dependencies": [
-        "@xterm/xterm"
-      ]
+    "@xterm/addon-web-links@0.12.0": {
+      "integrity": "sha512-4Smom3RPyVp7ZMYOYDoC/9eGJJJqYhnPLGGqJ6wOBfB8VxPViJNSKdgRYb8NpaM6YSelEKbA2SStD7lGyqaobw=="
     },
-    "@xterm/xterm@5.5.0": {
-      "integrity": "sha512-hqJHYaQb5OptNunnyAnkHyM8aCjZ1MEIDTQu1iIbbTD/xops91NB5yq1ZK/dC2JDbVWtF23zUtl9JE2NqwT87A=="
+    "@xterm/xterm@6.0.0": {
+      "integrity": "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg=="
     },
     "acorn@8.19.2": {
       "integrity": "sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==",
@@ -3374,9 +3368,9 @@
         "npm:@types/node@^22.20.8",
         "npm:@types/novnc__novnc@^1.5.0",
         "npm:@types/qrcode-svg@^1.1.5",
-        "npm:@xterm/addon-fit@0.10",
-        "npm:@xterm/addon-web-links@0.11",
-        "npm:@xterm/xterm@^5.5.0",
+        "npm:@xterm/addon-fit@0.11",
+        "npm:@xterm/addon-web-links@0.12",
+        "npm:@xterm/xterm@6",
         "npm:bits-ui@^2.24.4",
         "npm:clsx@^2.1.1",
         "npm:dotenv@^17.4.2",
