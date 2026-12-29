@@ -131,7 +131,7 @@ export class IpnRawTcpChannel extends EventTarget implements RTCDataChannel {
   public readonly onbufferedamountlow: null = null;
   public readonly ordered: boolean = false;
   public readonly onopen: null = null;
-  // noVNC and IronRDP assign these.
+  // noVNC assigns these.
   public onerror: ((ev: Event) => void) | null = null;
   public onclose: ((ev: Event) => void) | null = null;
   public readonly label: string = "IpnRawTcpChannel";
@@ -164,8 +164,9 @@ export class IpnRawTcpChannel extends EventTarget implements RTCDataChannel {
     }
     // console.debug("IpnRawTcpChannel send", data, stringifyBuffer(data));
     this.tcp.write(data).catch((error) => {
-      this.tcp.close();
+      // First: closing runs Go's read loop, whose clean close would win.
       this.finish(String(error));
+      this.tcp.close();
     });
   }
 

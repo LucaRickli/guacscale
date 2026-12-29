@@ -414,34 +414,33 @@ func TestTCPReadLoopEndCallsCloseCallback(t *testing.T) {
 	}
 }
 
-// js.FuncOf registrations are never collected, only released. After its
-// promise settles, the write's executor must be released, so calling it
-// again must not run the write again.
-func TestTCPWriteReleasesItsFunc(t *testing.T) {
-	conn := &recordingConn{}
-	s := newSession(conn, 16, nil)
-
+// js.FuncOf registrations are never collected, only released. Once the
+// Promise constructor has run makePromise's executor, it must be released,
+// so calling it again must not run f again.
+func TestMakePromiseReleasesItsFunc(t *testing.T) {
 	promise := js.Global().Get("Promise")
 	var executors []js.Value
 	record := js.FuncOf(func(_ js.Value, args []js.Value) any { executors = append(executors, args[0]); return nil })
 	defer record.Release()
 	spy := js.Global().Get("Function").New("P", "record", "return function (executor) { record(executor); return new P(executor); }")
 	js.Global().Set("Promise", spy.Invoke(promise, record))
-	p := wrapperFunc(s, "write").Invoke(jsBytes([]byte("x")))
+	runs := 0
+	p := makePromise(func() (any, error) { runs++; return nil, nil })
 	js.Global().Set("Promise", promise)
 	if _, err := await(t, p); err != nil {
 		t.Fatal(err)
 	}
 	if len(executors) != 1 {
-		t.Fatalf("write created %d promises, want 1", len(executors))
+		t.Fatalf("makePromise created %d promises, want 1", len(executors))
 	}
 
-	reran := false
-	resolve := js.FuncOf(func(js.Value, []js.Value) any { reran = true; return nil })
-	defer resolve.Release()
-	executors[0].Invoke(resolve, resolve)
-	if reran || len(conn.written()) != 1 {
-		t.Fatalf("the settled write's func is still registered: calling it again wrote %q", conn.written())
+	// A released func only logs "call to released function".
+	noop := js.FuncOf(func(js.Value, []js.Value) any { return nil })
+	defer noop.Release()
+	executors[0].Invoke(noop, noop)
+	time.Sleep(10 * time.Millisecond) // let a wrongly started goroutine run
+	if runs != 1 {
+		t.Fatalf("f ran %d times, want 1: the executor is still registered", runs)
 	}
 }
 

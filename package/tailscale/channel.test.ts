@@ -15,7 +15,8 @@ function stubTcp() {
       writes.push(Array.from(data));
       return data.byteLength;
     }),
-    close: vi.fn(async () => {}),
+    // Like Go: the read loop ends, and calls closeCallback, before close returns.
+    close: vi.fn(async () => config?.closeCallback?.(null)),
   };
   let config: TcpConfig | undefined;
   vi.stubGlobal("ipn", {
@@ -119,6 +120,8 @@ describe("IpnRawTcpChannel", () => {
     channel.onclose = onclose;
 
     channel.close();
+    // Like a WebSocket, and noVNC relies on it: events come after close() returns.
+    expect(onclose).not.toHaveBeenCalled();
 
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledTimes(1), { timeout: 200 });
     expect(channel.readyState).toBe("closed");
@@ -147,20 +150,24 @@ describe("IpnRawTcpChannel close from Go", () => {
   it("fires onclose once, and onerror first when Go passes an error", async () => {
     const tcp = stubTcp();
     const clean: RTCDataChannel = await connect();
+    const cleanConfig = tcp.config();
     const failed: RTCDataChannel = await connect();
     const events: string[] = [];
+    clean.onerror = () => events.push("clean error");
     clean.onclose = () => events.push("clean close");
     failed.onerror = (e) => events.push(`error ${(e as ErrorEvent).message}`);
     failed.onclose = () => events.push("failed close");
 
-    // stubTcp keeps the config of the last connect, so finish the clean one by hand.
     tcp.config().closeCallback!("connection reset");
-    clean.close();
-    clean.close();
+    cleanConfig.closeCallback!(null);
+    cleanConfig.closeCallback!(null);
 
     await vi.waitFor(() => expect(events).toHaveLength(3), { timeout: 200 });
     expect(events).toEqual(["error connection reset", "failed close", "clean close"]);
     expect([clean.readyState, failed.readyState]).toEqual(["closed", "closed"]);
+    clean.close();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(events).toHaveLength(3);
   });
 });
 
