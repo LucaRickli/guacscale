@@ -22,7 +22,7 @@ Each release includes a downloadable ZIP archive with all required assets for de
 Show all available commands:
 
 ```sh
-docker run -it ghcr.io/rickli-cloud/headscale-console:latest --help
+docker run -it ghcr.io/lucarickli/guacscale:latest --help
 ```
 
 ### Image Tags
@@ -34,14 +34,14 @@ docker run -it ghcr.io/rickli-cloud/headscale-console:latest --help
 
 ### Docker Compose
 
-A full production deployment of traefik, headscale & headscale-console can be found in [`docker-compose.yaml`](/docker-compose.yaml).
+A full production deployment of traefik, headscale & guacscale can be found in [`docker-compose.yaml`](/docker-compose.yaml).
 
 1. **Configure headscale** in `config.yaml`
 
    See [`config-example.yaml`](https://github.com/juanfont/headscale/blob/v0.29.6/config-example.yaml)
 
    > [!NOTE]
-   > Headscale Console is tested against Headscale **v0.29.6** and requires **v0.29.2 or newer**.
+   > Guacscale is tested against Headscale **v0.29.6** and requires **v0.29.2 or newer**.
    > Earlier releases reject the WebSocket upgrade on `/ts2021` which the browser client relies on.
    >
    > The bundled client is Tailscale **v1.102.4** (capability version 142).
@@ -65,7 +65,7 @@ A full production deployment of traefik, headscale & headscale-console can be fo
    HEADSCALE_VERSION=0.29.6
 
    # Optional
-   HEADSCALE_CONSOLE_VERSION=latest
+   GUACSCALE_VERSION=latest
    TRAEFIK_LISTEN_ADDR=0.0.0.0
    TRAEFIK_VERSION=latest
    ```

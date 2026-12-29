@@ -26,7 +26,7 @@ jobs:
           sudo apt install -y binaryen
 
       - name: Build Golang WASM
-        run: GOOS=js GOARCH=wasm go build -trimpath -ldflags "-X tailscale.com/version.shortStamp=1.102.4 -X tailscale.com/version.longStamp=1.102.4-HeadscaleConsole-${{ github.event.release.tag_name }} -s -w" -o ./package/tailscale/pkg/tailscale.wasm ./package/tailscale/tailscale.go
+        run: GOOS=js GOARCH=wasm go build -trimpath -ldflags "-X tailscale.com/version.shortStamp=1.102.4 -X tailscale.com/version.longStamp=1.102.4-Guacscale-${{ github.event.release.tag_name }} -s -w" -o ./package/tailscale/pkg/tailscale.wasm ./package/tailscale/tailscale.go
 
       - name: Optimize Golang WASM
         run: wasm-opt --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int -Oz ./package/tailscale/pkg/tailscale.wasm -o ./package/tailscale/pkg/tailscale.wasm
@@ -147,17 +147,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.TOKEN }}
         run: |
           cp LICENSE dist/LICENSE
-          zip -r headscale-console-${{ github.event.release.tag_name }}.zip dist
-          gh release upload ${{ github.event.release.tag_name }} headscale-console-${{ github.event.release.tag_name }}.zip
+          zip -r guacscale-${{ github.event.release.tag_name }}.zip dist
+          gh release upload ${{ github.event.release.tag_name }} guacscale-${{ github.event.release.tag_name }}.zip
 
       - name: Build versioned docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          tags: ghcr.io/rickli-cloud/headscale-console:${{ github.event.release.tag_name }}
+          tags: ghcr.io/lucarickli/guacscale:${{ github.event.release.tag_name }}
           push: true
-          build-args: HEADSCALE_CONSOLE_VERSION=${{ github.event.release.tag_name }}
+          build-args: GUACSCALE_VERSION=${{ github.event.release.tag_name }}
 
       - name: Build latest docker image
         uses: docker/build-push-action@v5
@@ -165,6 +165,6 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          tags: ghcr.io/rickli-cloud/headscale-console:latest
+          tags: ghcr.io/lucarickli/guacscale:latest
           push: true
-          build-args: HEADSCALE_CONSOLE_VERSION=${{ github.event.release.tag_name }}
+          build-args: GUACSCALE_VERSION=${{ github.event.release.tag_name }}

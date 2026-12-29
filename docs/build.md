@@ -4,7 +4,7 @@
 
 Manual instructions are available in [`wasm/`](/wasm/README.md).
 
-> [CI build workflows](https://github.com/rickli-cloud/headscale-console/actions) also publish prebuilt artifacts.
+> [CI build workflows](https://github.com/lucarickli/guacscale/actions) also publish prebuilt artifacts.
 >
 > | Artifact        | Source                     | Description       |
 > | --------------- | -------------------------- | ----------------- |
@@ -41,7 +41,7 @@ deno task build
 This builds the Golang server inside the Docker container with the desired platform architecture.
 
 ```sh
-docker build . -t headscale-console:custom
+docker build . -t guacscale:custom
 ```
 
 ## Standalone Executable
