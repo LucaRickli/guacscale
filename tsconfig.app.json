@@ -15,7 +15,8 @@
     "checkJs": false,
     "isolatedModules": true,
     "moduleDetection": "force",
-    "baseUrl": ".",
+    "noEmit": true,
+    "types": ["node", "golang-wasm-exec"],
     "paths": {
       "$lib": ["./src/lib"],
       "$lib/*": ["./src/lib/*"],
