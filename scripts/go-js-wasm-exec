@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# go test -exec wrapper for GOOS=js GOARCH=wasm. wasm_exec.js refuses to start
+# when argv plus environment exceed 8 KiB, which a CI runner's environment
+# does, so the test binary gets a minimal environment.
+set -eu
+exec env -i PATH="$PATH" HOME="${HOME:-/}" TMPDIR="${TMPDIR:-/tmp}" \
+	"$(go env GOROOT)/lib/wasm/go_js_wasm_exec" "$@"
