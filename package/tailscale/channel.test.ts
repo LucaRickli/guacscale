@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+// noVNC 1.7 exports only RFB, so import its Websock module by path.
 // @ts-expect-error noVNC ships no types for its Websock module
-import Websock from "@novnc/novnc/lib/websock";
+import Websock from "../../node_modules/@novnc/novnc/core/websock.js";
 
 import { IpnEventHandler, IpnRawTcpChannel } from "./channel";
 

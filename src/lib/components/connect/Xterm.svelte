@@ -26,6 +26,8 @@
   const terminal = new Terminal({
     cursorBlink: true,
     allowProposedApi: true,
+    // xterm 6 changed the default to "monospace"; keep the font of xterm 5.
+    fontFamily: "courier-new, courier, monospace",
     ...terminalOptions,
   });
 

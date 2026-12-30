@@ -1,4 +1,4 @@
-import type { AnyComponent } from "node_modules/svelte-sonner/dist/types";
+import type { AnyComponent } from "../../../node_modules/svelte-sonner/dist/types";
 import { toast, type ExternalToast } from "svelte-sonner";
 
 import { cn } from "./shadcn";

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import ScreenShare from "lucide-svelte/icons/screen-share";
-  import Terminal from "lucide-svelte/icons/terminal";
+  import ScreenShare from "@lucide/svelte/icons/screen-share";
+  import Terminal from "@lucide/svelte/icons/terminal";
 
   import NodeMap from "$lib/components/data/node/MachinesTable.svelte";
 

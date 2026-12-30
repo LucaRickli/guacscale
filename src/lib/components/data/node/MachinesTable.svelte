@@ -1,8 +1,8 @@
 <script lang="ts">
-  import SlidersHorizontal from "lucide-svelte/icons/sliders-horizontal";
-  import MoreHorizontal from "lucide-svelte/icons/more-horizontal";
-  import ExternalLink from "lucide-svelte/icons/external-link";
-  import Plus from "lucide-svelte/icons/plus";
+  import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
+  import MoreHorizontal from "@lucide/svelte/icons/ellipsis";
+  import ExternalLink from "@lucide/svelte/icons/external-link";
+  import Plus from "@lucide/svelte/icons/plus";
 
   import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
   import * as HoverCard from "$lib/components/ui/hover-card";

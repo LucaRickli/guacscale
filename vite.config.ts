@@ -16,7 +16,7 @@ const {
 } = process.env;
 
 const pkg: typeof import("./package.json") = JSON.parse(
-  new TextDecoder().decode(readFileSync(resolve(__dirname, "package.json"))),
+  new TextDecoder().decode(readFileSync(resolve(import.meta.dirname, "package.json"))),
 );
 
 // Virtual modules to provide configuration
@@ -65,9 +65,9 @@ export default defineConfig(({}) => {
     ],
     resolve: {
       alias: {
-        $lib: resolve(__dirname, "src/lib"),
-        $package: resolve(__dirname, "package"),
-        $routes: resolve(__dirname, "src/routes"),
+        $lib: resolve(import.meta.dirname, "src/lib"),
+        $package: resolve(import.meta.dirname, "package"),
+        $routes: resolve(import.meta.dirname, "src/routes"),
       },
     },
     server: {},

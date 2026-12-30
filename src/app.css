@@ -72,6 +72,9 @@
 }
 
 @theme inline {
+  /* Tailwind 4.3 dropped system-ui from its default sans stack; keep the 4.1 one. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
   /* Radius (for rounded-*) */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
