@@ -38,21 +38,21 @@ A full production deployment of traefik, headscale & guacscale can be found in [
 
 1. **Configure headscale** in `config.yaml`
 
-   See [`config-example.yaml`](https://github.com/juanfont/headscale/blob/v0.29.6/config-example.yaml)
+   See [`config-example.yaml`](https://github.com/juanfont/headscale/blob/v0.29.9/config-example.yaml)
 
    > [!NOTE]
-   > Guacscale is tested against Headscale **v0.29.6** and requires **v0.29.2 or newer**.
-   > Earlier releases reject the WebSocket upgrade on `/ts2021` which the browser client relies on.
+   > Guacscale is tested against Headscale **v0.29.9** and requires **v0.29.8 or newer**.
+   > Releases before v0.29.2 reject the WebSocket upgrade on `/ts2021` which the browser client relies on.
    >
-   > The bundled client is Tailscale **v1.102.4** (capability version 142).
-   > Headscale v0.29.6 accepts that client: it allows capability version 113 and newer, which is Tailscale v1.80.0 and newer.
-   > v0.29.6 is a security and reliability patch on top of v0.29.5. Peer removals and policy changes arrive as incremental map updates, which this client already applies.
+   > The bundled client is Tailscale **v1.106.8** (capability version 152).
+   > Before v0.29.8, Headscale tells a client every peer has the client's own capability version, and a v1.106 client then cannot reach peers that run an older Tailscale: it logs in, but connections time out ([juanfont/headscale#3724](https://github.com/juanfont/headscale/pull/3724)).
+   > Headscale allows capability version 113 and newer, which is Tailscale v1.80.0 and newer.
    >
    > Do not grant `https://tailscale.com/cap/data-plane-audit-logs` while `logtail.enabled` is `false`.
    > Headscale v0.29.5 and newer keep log upload disabled, and a client that has both instructions turns itself off until the attribute is removed.
    >
    > Headscale enforces a strict upgrade path: upgrade one minor version at a time (e.g. 0.27 → 0.28 → 0.29).
-   > See the [Headscale changelog](https://github.com/juanfont/headscale/blob/v0.29.6/CHANGELOG.md) for breaking changes.
+   > See the [Headscale changelog](https://github.com/juanfont/headscale/blob/v0.29.9/CHANGELOG.md) for breaking changes.
 
    The browser client connects to the control server via WebSockets on the default HTTPS port (443).
    Headscale must therefore be reachable on port 443 (e.g. behind a reverse proxy) with a valid TLS certificate.
@@ -62,7 +62,7 @@ A full production deployment of traefik, headscale & guacscale can be found in [
    ```sh
    # Required
    HEADSCALE_SERVER_HOSTNAME=headscale.example.com
-   HEADSCALE_VERSION=0.29.6
+   HEADSCALE_VERSION=0.29.9
 
    # Optional
    GUACSCALE_VERSION=latest

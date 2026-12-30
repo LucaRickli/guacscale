@@ -317,7 +317,7 @@ func (i *jsIPN) run(jsCallbacks js.Value) {
 	// Subscribe with peer-change bits: since tailscale v1.9x peer updates
 	// (added/removed peers, online/lastSeen patches) are only delivered on
 	// the IPN bus to watchers that explicitly opt in.
-	const notifyMask = ipn.NotifyInitialState | ipn.NotifyInitialNetMap | ipn.NotifyPeerPatches
+	const notifyMask = ipn.NotifyInitialState | ipn.NotifyInitialStatus | ipn.NotifyPeerPatches
 	watchAdded := make(chan struct{})
 	go i.lb.WatchNotifications(context.Background(), notifyMask, func() { close(watchAdded) }, func(np *ipn.Notify) bool {
 		n := *np
@@ -342,10 +342,10 @@ func (i *jsIPN) run(jsCallbacks js.Value) {
 		if n.State != nil {
 			notifyState(*n.State)
 		}
-		// Since tailscale v1.9x the full NetMap is no longer pushed on the IPN
-		// bus. Rebuild the JS-side snapshot whenever self or the peer set
+		// The IPN bus no longer carries the netmap. Rebuild the JS-side
+		// snapshot on the initial status and whenever self or the peer set
 		// changes, fetching the current netmap (incl. peers) on demand.
-		if n.NetMap != nil || n.SelfChange != nil || len(n.PeersChanged) > 0 ||
+		if n.InitialStatus != nil || n.SelfChange != nil || len(n.PeersChanged) > 0 ||
 			len(n.PeersRemoved) > 0 || len(n.PeerChangedPatch) > 0 || len(n.UserProfiles) > 0 {
 			if nm := i.lb.NetMapWithPeers(); nm != nil {
 				if jsonNetMap, err := json.Marshal(newJSNetMap(nm)); err == nil {

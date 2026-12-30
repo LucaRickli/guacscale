@@ -14,7 +14,7 @@ services:
       - certs:/certs
 
   headscale:
-    image: headscale/headscale:0.29.6
+    image: headscale/headscale:0.29.9
     command: serve
     environment:
       # Lets the tests read /debug/batcher from another container.
@@ -55,6 +55,8 @@ services:
   # forwards inbound tailnet connections to the fixtures below, which share its
   # network namespace.
   target:
+    # Older than the browser client on purpose: users connect to peers that
+    # update later, and that needs headscale 0.29.8 or newer.
     image: tailscale/tailscale:v1.102.4
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:-}
