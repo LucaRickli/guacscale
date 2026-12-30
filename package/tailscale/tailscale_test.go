@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"flag"
 	"io"
 	"net"
 	"net/netip"
@@ -19,15 +18,6 @@ import (
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/netmap"
 )
-
-var runKnownBugs = flag.Bool("known-bugs", false, "run the tests of known, unfixed bugs")
-
-func knownBug(t *testing.T, reason string) {
-	t.Helper()
-	if !*runKnownBugs {
-		t.Skip("known bug " + reason)
-	}
-}
 
 func object() js.Value { return js.Global().Get("Object").New() }
 
@@ -77,7 +67,6 @@ func await(t *testing.T, p js.Value) (js.Value, error) {
 func newSession(conn net.Conn, readBufferSize int, readCallback func(js.Value)) *jsTCPSession {
 	return &jsTCPSession{
 		conn:         conn,
-		writeBuffer:  make([]byte, defaultTCPWriteBufferSizeBytes),
 		readBuffer:   make([]byte, readBufferSize),
 		readCallback: readCallback,
 	}
@@ -154,9 +143,8 @@ func TestTCPOptionNames(t *testing.T) {
 	}
 	newBuilder := func() *jsTCPSessionBuilder {
 		return &jsTCPSessionBuilder{
-			writeBufferSize: defaultTCPWriteBufferSizeBytes,
-			readBufferSize:  defaultTCPReadBufferSizeBytes,
-			connectTimeout:  defaultTCPConnectTimeoutSeconds,
+			readBufferSize: defaultTCPReadBufferSizeBytes,
+			connectTimeout: defaultTCPConnectTimeoutSeconds,
 		}
 	}
 
@@ -164,9 +152,9 @@ func TestTCPOptionNames(t *testing.T) {
 		b := newBuilder()
 		// channel.ts and tsconnect.d.ts spell it readBufferSizeInBytes, Go reads
 		// ReadBufferSizeInBytes, so the 4 MiB that channel.ts asks for is ignored.
-		b.setBufferSizes(config(map[string]any{"readBufferSizeInBytes": 4 << 20, "writeBufferSizeInBytes": 32}))
-		if b.readBufferSize != defaultTCPReadBufferSizeBytes || b.writeBufferSize != 32 {
-			t.Errorf("read %d write %d, want %d and 32", b.readBufferSize, b.writeBufferSize, defaultTCPReadBufferSizeBytes)
+		b.setBufferSizes(config(map[string]any{"readBufferSizeInBytes": 4 << 20}))
+		if b.readBufferSize != defaultTCPReadBufferSizeBytes {
+			t.Errorf("read %d, want %d", b.readBufferSize, defaultTCPReadBufferSizeBytes)
 		}
 		b.setBufferSizes(config(map[string]any{"ReadBufferSizeInBytes": 64}))
 		if b.readBufferSize != 64 {
@@ -284,35 +272,42 @@ func TestTCPWriteCopiesBeforeReturning(t *testing.T) {
 	}
 }
 
-func TestTCPWriteOrderUnderBackpressure(t *testing.T) {
-	knownBug(t, "B1: concurrent writes share one writeBuffer, so a blocked write sends the bytes of the next one")
-	// net.Pipe blocks every write until the peer reads, like a netstack
-	// connection with a full send buffer. IpnRawTcpChannel.send does not
-	// await, so writes overlap.
-	local, remote := net.Pipe()
-	defer remote.Close()
-	s := newSession(local, 16, nil)
+// stalledConn writes like gonet.TCPConn with a full send buffer: part of the
+// data, then it waits (here until release is closed), with no write lock.
+type stalledConn struct {
+	recordingConn
+	release chan struct{}
+}
+
+func (c *stalledConn) Write(b []byte) (int, error) {
+	c.recordingConn.Write(b[:len(b)/2])
+	<-c.release
+	c.recordingConn.Write(b[len(b)/2:])
+	return len(b), nil
+}
+
+// IpnRawTcpChannel.send does not await, so writes overlap.
+func TestTCPOverlappingWritesKeepOrder(t *testing.T) {
+	conn := &stalledConn{release: make(chan struct{})}
+	s := newSession(conn, 16, nil)
 	write := wrapperFunc(s, "write")
 
-	a := bytes.Repeat([]byte{'A'}, 4096)
-	b := bytes.Repeat([]byte{'B'}, 4096)
-	pa := write.Invoke(jsBytes(a))
-	pb := write.Invoke(jsBytes(b))
-
-	got := make([]byte, len(a)+len(b))
-	read := make(chan error, 1)
-	go func() { _, err := io.ReadFull(remote, got); read <- err }()
-	for _, p := range []js.Value{pa, pb} {
+	var want []byte
+	var promises []js.Value
+	for _, c := range []byte("ABC") {
+		chunk := bytes.Repeat([]byte{c}, 512)
+		want = append(want, chunk...)
+		promises = append(promises, write.Invoke(jsBytes(chunk)))
+	}
+	close(conn.release)
+	for _, p := range promises {
 		if _, err := await(t, p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := <-read; err != nil {
-		t.Fatal(err)
-	}
-	if want := append(bytes.Clone(a), b...); !bytes.Equal(got, want) {
-		t.Fatalf("stream corrupted: %d 'A' and %d 'B', byte 0 %q, byte 4096 %q (want 4096 of each, 'A' first)",
-			bytes.Count(got, []byte{'A'}), bytes.Count(got, []byte{'B'}), got[0], got[4096])
+	if got := conn.written(); !bytes.Equal(got, want) {
+		t.Fatalf("stream corrupted: %d 'A', %d 'B', %d 'C', bytes 0, 512, 1024 are %q (want 512 of each, in order)",
+			bytes.Count(got, []byte{'A'}), bytes.Count(got, []byte{'B'}), bytes.Count(got, []byte{'C'}), []byte{got[0], got[512], got[1024]})
 	}
 }
 
@@ -342,73 +337,110 @@ func (c *closeNotifyConn) Close() error {
 	return c.Conn.Close()
 }
 
-// Characterizes B2: on EOF the read loop closes the connection and returns
-// without telling JS. The session API has no close or error callback, so JS
-// only finds out when a later write rejects.
-func TestTCPRemoteCloseIsSilent(t *testing.T) {
-	local, remote := net.Pipe()
-	conn := &closeNotifyConn{Conn: local, closed: make(chan struct{})}
-	reads := 0
-	s := newSession(conn, 16, func(js.Value) { reads++ })
-	done := make(chan struct{})
-	go func() { s.readLoop(); close(done) }()
+// failingConn's reads fail with err.
+type failingConn struct {
+	net.Conn
+	err error
+}
 
-	remote.Close()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("read loop did not return on EOF")
-	}
-	select {
-	case <-conn.closed:
-	default:
-		t.Fatal("read loop did not close the connection")
-	}
-	if reads != 0 {
-		t.Fatalf("readCallback ran %d times on EOF", reads)
-	}
+func (c *failingConn) Read([]byte) (int, error) { return 0, c.err }
+func (c *failingConn) Close() error             { return nil }
 
-	var keys []string
-	for k := range s.jsWrapper().(map[string]any) {
-		keys = append(keys, k)
-	}
-	if len(keys) != 3 {
-		t.Fatalf("session API is %q, want only remoteAddr, close and write", keys)
-	}
-	if _, err := await(t, wrapperFunc(s, "write").Invoke(jsBytes([]byte("x")))); err == nil {
-		t.Fatal("write after remote close resolved")
+func TestTCPReadLoopEndCallsCloseCallback(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		run  func(t *testing.T, s *jsTCPSession, remote net.Conn)
+		conn func(local net.Conn) net.Conn
+		want any // nil for a clean close, else the error message
+	}{
+		{name: "remote close", run: func(t *testing.T, _ *jsTCPSession, remote net.Conn) { remote.Close() }},
+		{name: "local close", run: func(t *testing.T, s *jsTCPSession, _ net.Conn) {
+			// net.Pipe's reads then fail with io.ErrClosedPipe, not EOF.
+			if _, err := await(t, wrapperFunc(s, "close").Invoke()); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{
+			name: "read error",
+			conn: func(net.Conn) net.Conn { return &failingConn{err: errors.New("connection reset")} },
+			want: "connection reset",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			local, remote := net.Pipe()
+			defer remote.Close()
+			conn := &closeNotifyConn{Conn: local, closed: make(chan struct{})}
+			var c net.Conn = conn
+			if tc.conn != nil {
+				c = tc.conn(local)
+			}
+			reads := 0
+			s := newSession(c, 16, func(js.Value) { reads++ })
+			calls := make(chan js.Value, 2)
+			closeCallback := js.FuncOf(func(_ js.Value, args []js.Value) any { calls <- args[0]; return nil })
+			defer closeCallback.Release()
+			s.closeCallback = closeCallback.Value
+			done := make(chan struct{})
+			go func() { s.readLoop(); close(done) }()
+
+			if tc.run != nil {
+				tc.run(t, s, remote)
+			}
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("read loop did not return")
+			}
+			if tc.conn == nil {
+				select {
+				case <-conn.closed:
+				default:
+					t.Fatal("read loop did not close the connection")
+				}
+			}
+			if reads != 0 {
+				t.Fatalf("readCallback ran %d times", reads)
+			}
+			if len(calls) != 1 {
+				t.Fatalf("closeCallback ran %d times, want 1", len(calls))
+			}
+			got := <-calls
+			if tc.want == nil && !got.IsNull() {
+				t.Fatalf("closeCallback(%v), want null", got)
+			} else if tc.want != nil && (got.Type() != js.TypeString || got.String() != tc.want) {
+				t.Fatalf("closeCallback(%v), want %q", got, tc.want)
+			}
+		})
 	}
 }
 
-// js.FuncOf registrations are never collected, only released. After its
-// promise settles, the write's executor must be released, so calling it
-// again must not run the write again.
-func TestTCPWriteReleasesItsFunc(t *testing.T) {
-	knownBug(t, "B4: makePromise never releases its js.FuncOf, so every write leaks one (and keeps its arguments alive)")
-	conn := &recordingConn{}
-	s := newSession(conn, 16, nil)
-
+// js.FuncOf registrations are never collected, only released. Once the
+// Promise constructor has run makePromise's executor, it must be released,
+// so calling it again must not run f again.
+func TestMakePromiseReleasesItsFunc(t *testing.T) {
 	promise := js.Global().Get("Promise")
 	var executors []js.Value
 	record := js.FuncOf(func(_ js.Value, args []js.Value) any { executors = append(executors, args[0]); return nil })
 	defer record.Release()
 	spy := js.Global().Get("Function").New("P", "record", "return function (executor) { record(executor); return new P(executor); }")
 	js.Global().Set("Promise", spy.Invoke(promise, record))
-	p := wrapperFunc(s, "write").Invoke(jsBytes([]byte("x")))
+	runs := 0
+	p := makePromise(func() (any, error) { runs++; return nil, nil })
 	js.Global().Set("Promise", promise)
 	if _, err := await(t, p); err != nil {
 		t.Fatal(err)
 	}
 	if len(executors) != 1 {
-		t.Fatalf("write created %d promises, want 1", len(executors))
+		t.Fatalf("makePromise created %d promises, want 1", len(executors))
 	}
 
-	reran := false
-	resolve := js.FuncOf(func(js.Value, []js.Value) any { reran = true; return nil })
-	defer resolve.Release()
-	executors[0].Invoke(resolve, resolve)
-	if reran || len(conn.written()) != 1 {
-		t.Fatalf("the settled write's func is still registered: calling it again wrote %q", conn.written())
+	// A released func only logs "call to released function".
+	noop := js.FuncOf(func(js.Value, []js.Value) any { return nil })
+	defer noop.Release()
+	executors[0].Invoke(noop, noop)
+	time.Sleep(10 * time.Millisecond) // let a wrongly started goroutine run
+	if runs != 1 {
+		t.Fatalf("f ran %d times, want 1: the executor is still registered", runs)
 	}
 }
 

@@ -30,6 +30,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall/js"
 	"time"
 
@@ -438,24 +439,22 @@ func (i *jsIPN) tcp(config js.Value) any {
 }
 
 const defaultTCPConnectTimeoutSeconds = 5 * time.Second
-const defaultTCPWriteBufferSizeBytes = 1 << 20
 const defaultTCPReadBufferSizeBytes = 1 << 20
 
 type jsTCPSessionBuilder struct {
-	jsIPN           *jsIPN
-	addr            string
-	readCallback    func(js.Value)
-	writeBufferSize int
-	readBufferSize  int
-	connectTimeout  time.Duration
+	jsIPN          *jsIPN
+	addr           string
+	readCallback   func(js.Value)
+	closeCallback  js.Value
+	readBufferSize int
+	connectTimeout time.Duration
 }
 
 func (i *jsIPN) newJSTCPSession(config js.Value) (*jsTCPSession, error) {
 	builder := jsTCPSessionBuilder{
-		jsIPN:           i,
-		writeBufferSize: defaultTCPWriteBufferSizeBytes,
-		readBufferSize:  defaultTCPReadBufferSizeBytes,
-		connectTimeout:  defaultTCPConnectTimeoutSeconds,
+		jsIPN:          i,
+		readBufferSize: defaultTCPReadBufferSizeBytes,
+		connectTimeout: defaultTCPConnectTimeoutSeconds,
 	}
 
 	if err := builder.setAddr(config); err != nil {
@@ -463,6 +462,9 @@ func (i *jsIPN) newJSTCPSession(config js.Value) (*jsTCPSession, error) {
 	}
 	if err := builder.setReadCallback(config); err != nil {
 		return nil, err
+	}
+	if c := config.Get("closeCallback"); c.Type() == js.TypeFunction {
+		builder.closeCallback = c
 	}
 	builder.setBufferSizes(config)
 	builder.setConnectTimeout(config)
@@ -499,10 +501,6 @@ func (b *jsTCPSessionBuilder) setReadCallback(config js.Value) error {
 }
 
 func (b *jsTCPSessionBuilder) setBufferSizes(config js.Value) {
-	if jsWriteBufferSize := config.Get("writeBufferSizeInBytes"); jsWriteBufferSize.Type() == js.TypeNumber {
-		b.writeBufferSize = jsWriteBufferSize.Int()
-	}
-
 	if jsReadBufferSize := config.Get("ReadBufferSizeInBytes"); jsReadBufferSize.Type() == js.TypeNumber {
 		b.readBufferSize = jsReadBufferSize.Int()
 	}
@@ -524,11 +522,11 @@ func (b *jsTCPSessionBuilder) connect() (*jsTCPSession, error) {
 	}
 
 	s := &jsTCPSession{
-		jsIPN:        b.jsIPN,
-		conn:         conn,
-		writeBuffer:  make([]byte, b.writeBufferSize),
-		readBuffer:   make([]byte, b.readBufferSize),
-		readCallback: b.readCallback,
+		jsIPN:         b.jsIPN,
+		conn:          conn,
+		readBuffer:    make([]byte, b.readBufferSize),
+		readCallback:  b.readCallback,
+		closeCallback: b.closeCallback,
 	}
 
 	go s.readLoop()
@@ -537,15 +535,18 @@ func (b *jsTCPSessionBuilder) connect() (*jsTCPSession, error) {
 }
 
 type jsTCPSession struct {
-	jsIPN        *jsIPN
-	conn         net.Conn
-	writeBuffer  []byte
-	readBuffer   []byte
-	readCallback func(js.Value)
+	jsIPN         *jsIPN
+	conn          net.Conn
+	readBuffer    []byte
+	readCallback  func(js.Value)
+	closeCallback js.Value // optional, called once when the read loop ends
+	closing       atomic.Bool
+	// Done when the last write so far has finished; nil before the first.
+	// Only touched by JS calls, which never run at the same time.
+	lastWrite chan struct{}
 }
 
 func (s *jsTCPSession) readLoop() {
-	defer s.conn.Close()
 	dst := js.Global().Get("Uint8Array").New(len(s.readBuffer))
 
 	// we always reuse the same dst but make use of subarrays
@@ -554,10 +555,16 @@ func (s *jsTCPSession) readLoop() {
 	for {
 		n, err := s.conn.Read(s.readBuffer[:])
 		if err != nil {
-			if err == io.EOF {
-				return
+			s.conn.Close()
+			// A remote EOF and our own close are clean closes.
+			reason := js.Null()
+			if err != io.EOF && !s.closing.Load() {
+				log.Printf("read error: %v", err)
+				reason = js.ValueOf(err.Error())
 			}
-			log.Printf("read error: %v", err)
+			if s.closeCallback.Type() == js.TypeFunction {
+				s.closeCallback.Invoke(reason)
+			}
 			return
 		}
 		// if subarray is not already the correct length,
@@ -582,6 +589,7 @@ func (s *jsTCPSession) jsWrapper() any {
 		 * @returns Promise<void>
 		 */
 		"close": js.FuncOf(func(this js.Value, args []js.Value) any {
+			s.closing.Store(true)
 			return makePromise(func() (any, error) {
 				err := s.conn.Close()
 				return nil, err
@@ -594,26 +602,34 @@ func (s *jsTCPSession) jsWrapper() any {
 		 * @returns Promise<number> of bytes written
 		 */
 		"write": js.FuncOf(func(this js.Value, args []js.Value) any {
-			return makePromise(func() (any, error) {
-				if len(args) != 1 {
-					return nil, errors.New("Did not receive src argument")
-				}
-				src := args[0]
-				if byteLength := src.Get("byteLength"); byteLength.Type() == js.TypeNumber {
-					return s.write(src, byteLength.Int())
-				}
-				return nil, errors.New("Invalid type has no byteLength")
-			})
+			return s.write(args)
 		}),
 	}
 }
 
-func (s *jsTCPSession) write(src js.Value, length int) (int, error) {
-	if len(s.writeBuffer) < length {
-		s.writeBuffer = make([]byte, length)
+func (s *jsTCPSession) write(args []js.Value) js.Value {
+	if len(args) != 1 {
+		return makePromise(func() (any, error) { return nil, errors.New("Did not receive src argument") })
 	}
-	js.CopyBytesToGo(s.writeBuffer, src)
-	return s.conn.Write(s.writeBuffer[:length])
+	byteLength := args[0].Get("byteLength")
+	if byteLength.Type() != js.TypeNumber {
+		return makePromise(func() (any, error) { return nil, errors.New("Invalid type has no byteLength") })
+	}
+	// Copy now: callers reuse src as soon as write returns.
+	buf := make([]byte, byteLength.Int())
+	js.CopyBytesToGo(buf, args[0])
+
+	// Callers don't await, and gonet.TCPConn has no write lock, so run the
+	// writes one at a time, in call order.
+	prev, done := s.lastWrite, make(chan struct{})
+	s.lastWrite = done
+	return makePromise(func() (any, error) {
+		defer close(done)
+		if prev != nil {
+			<-prev
+		}
+		return s.conn.Write(buf)
+	})
 }
 
 func (i *jsIPN) ssh(host, username string, termConfig js.Value) map[string]any {
@@ -1058,7 +1074,10 @@ func makePromise(f func() (any, error)) js.Value {
 	})
 
 	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	promise := promiseConstructor.New(handler)
+	// The Promise constructor calls handler synchronously, so it is done with it.
+	handler.Release()
+	return promise
 }
 
 const logPolicyStateKey = "log-policy"

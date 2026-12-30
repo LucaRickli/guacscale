@@ -30,10 +30,5 @@ test("T3: VNC shows the remote screen", async ({ page }) => {
 test("T6: a remote close reaches the VNC UI", async ({ page }) => {
   // The fixture's :5901 proxies to the VNC server and closes after 5 s.
   await connectVnc(page, 5901);
-  // Suspected bug B2: Go's readLoop returns on EOF without telling JS, and
-  // IpnRawTcpChannel never fires onclose, so noVNC never sees the disconnect.
-  // Remove test.fail() once the close is propagated. Only what follows is
-  // expected to fail: a broken setup above still fails the test.
-  test.fail();
   await expect(page.getByText("VNC Authentication")).toBeVisible({ timeout: 15_000 });
 });

@@ -12,6 +12,11 @@ test("T5: raw TCP keeps data intact and in order", async ({ page }) => {
   }
 
   expect(
+    await page.evaluate((n) => window["e2eTcp"].upload(n, undefined, true), 8 * MiB),
+    "upload of 8 MiB with overlapping writes, sha256",
+  ).toMatchObject({ ok: true });
+
+  expect(
     await page.evaluate(() => window["e2eTcp"].echoOrder(1000, 32)),
     "1000 echoed messages in order",
   ).toBe(true);

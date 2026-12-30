@@ -81,21 +81,14 @@ Choices:
 | T1 | `login.spec.ts` | Auth key login reaches Running; the machine list shows the target as connected with SSH |
 | T2 | `ssh.spec.ts` | SSH through the terminal UI as root; a command's output shows in the terminal |
 | T3 | `vnc.spec.ts` | VNC through the UI; the canvas shows the fixture's magenta screen |
-| T5 | `tcp.spec.ts` | `window.ipn.tcp`: 8 MiB each way with sha256, 1000 echoed messages in order, 4 downloads and 4 uploads of 2 MiB in parallel |
-| T6 | `vnc.spec.ts` | **Expected to fail.** The fixture closes a VNC connection; the UI should show the connect form again |
+| T5 | `tcp.spec.ts` | `window.ipn.tcp`: 8 MiB each way with sha256, 8 MiB up with overlapping writes, 1000 echoed messages in order, 4 downloads and 4 uploads of 2 MiB in parallel |
+| T6 | `vnc.spec.ts` | The fixture closes a VNC connection after 5 s; the UI shows the connect form again |
 | T7 | `tabs.spec.ts` | Two tabs with the same identity hold 2 map sessions in headscale, then 1 after closing one |
 | T8 | `reload.spec.ts` | After 2 reloads the node keeps its ID, hostname and given name, and no node is added |
 | B1 | `bench.spec.ts` | Download and upload MB/s (median of 5 runs of 8 MiB) and 64-byte echo round trip p50/p95/p99 over `window.ipn.tcp`. Writes `results/baseline.json`; no thresholds |
 
 T4 (RDP) is not covered yet: it needs an RDP server that works with IronRDP
 0.9.1.
-
-**T6, suspected bug B2.** On EOF, Go's `readLoop` returns without telling JS,
-and `IpnRawTcpChannel` never fires `onclose`. So noVNC never learns that the
-server closed the connection. The test goes through noVNC, because that is
-where the channel's close is observable: `window.ipn.tcp` has no close
-callback. Remove `test.fail()` once the close is propagated. Playwright reports
-the test as failed if it starts passing.
 
 **T7.** The signal is the session count per node from headscale's batcher. It
 was 1, then 2, then 1 in every run so far. Expect 1 throughout once tabs share
@@ -108,10 +101,6 @@ one client. It does not measure map traffic or log volume.
   browser context, and so as a new node.
 - `Running` comes before the DERP connection is up, so the first dial right
   after login can time out. `login()` retries an echo until the data path works.
-- Writes in the tests are awaited one at a time. Overlapping writes on one
-  connection can corrupt the stream (`jsTCPSession.write` in
-  `package/tailscale/tailscale.go`); that belongs in a unit test,
-  because here it only happens when a write blocks.
 - B1 numbers depend on the machine and vary between runs, also locally. They
   are for comparing builds on the same machine.
 - `@playwright/test` in `package.json` must stay at the version of the

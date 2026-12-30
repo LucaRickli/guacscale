@@ -15,7 +15,8 @@ function stubTcp() {
       writes.push(Array.from(data));
       return data.byteLength;
     }),
-    close: vi.fn(async () => {}),
+    // Like Go: the read loop ends, and calls closeCallback, before close returns.
+    close: vi.fn(async () => config?.closeCallback?.(null)),
   };
   let config: TcpConfig | undefined;
   vi.stubGlobal("ipn", {
@@ -112,19 +113,21 @@ describe("IpnRawTcpChannel", () => {
     expect(tcp.session.close).toHaveBeenCalledTimes(1);
   });
 
-  it.fails("known bug B2: close() fires onclose and sets readyState to closed", async () => {
+  it("close() fires onclose and sets readyState to closed", async () => {
     stubTcp();
     const channel: RTCDataChannel = await connect();
     const onclose = vi.fn();
     channel.onclose = onclose;
 
     channel.close();
+    // Like a WebSocket, and noVNC relies on it: events come after close() returns.
+    expect(onclose).not.toHaveBeenCalled();
 
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledTimes(1), { timeout: 200 });
     expect(channel.readyState).toBe("closed");
   });
 
-  it.fails("known bug B2: a rejected write fires onerror and onclose", async () => {
+  it("a rejected write fires onerror and onclose", async () => {
     const tcp = stubTcp();
     const channel: RTCDataChannel = await connect();
     const onerror = vi.fn();
@@ -140,6 +143,31 @@ describe("IpnRawTcpChannel", () => {
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledTimes(1), { timeout: 200 });
     expect(onerror).toHaveBeenCalledTimes(1);
     expect(channel.readyState).toBe("closed");
+  });
+});
+
+describe("IpnRawTcpChannel close from Go", () => {
+  it("fires onclose once, and onerror first when Go passes an error", async () => {
+    const tcp = stubTcp();
+    const clean: RTCDataChannel = await connect();
+    const cleanConfig = tcp.config();
+    const failed: RTCDataChannel = await connect();
+    const events: string[] = [];
+    clean.onerror = () => events.push("clean error");
+    clean.onclose = () => events.push("clean close");
+    failed.onerror = (e) => events.push(`error ${(e as ErrorEvent).message}`);
+    failed.onclose = () => events.push("failed close");
+
+    tcp.config().closeCallback!("connection reset");
+    cleanConfig.closeCallback!(null);
+    cleanConfig.closeCallback!(null);
+
+    await vi.waitFor(() => expect(events).toHaveLength(3), { timeout: 200 });
+    expect(events).toEqual(["error connection reset", "failed close", "clean close"]);
+    expect([clean.readyState, failed.readyState]).toEqual(["closed", "closed"]);
+    clean.close();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(events).toHaveLength(3);
   });
 });
 
