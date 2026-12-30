@@ -34,6 +34,9 @@ jobs:
       - name: Vet server
         run: go vet . ./cmd/...
 
+      - name: Test server
+        run: go test -race ./cmd/...
+
   golang-wasm:
     runs-on: ubuntu-latest
     env:

@@ -17,6 +17,14 @@ Each release includes a downloadable ZIP archive with all required assets for de
 
 > All assets are loaded relative to the initial URL, so it does not matter which path you serve the app from.
 
+Have your web server send these headers with every response, as the Docker image does. They stop other sites from framing the console or keeping a handle on its window:
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+X-Frame-Options: DENY
+Cross-Origin-Opener-Policy: same-origin
+```
+
 ## Docker
 
 Show all available commands:

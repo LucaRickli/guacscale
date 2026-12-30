@@ -34,7 +34,6 @@ declare global {
         onDone: () => void;
       }
     ): IPNSSHSession;
-    fetch(options: IPNFetchOptions): Promise<IPNFetchResponse>;
     tcp(config: {
       hostname: string;
       port: number;
@@ -143,40 +142,4 @@ declare global {
     | "MachineUnauthorized"
     | "MachineAuthorized"
     | "MachineInvalid";
-
-  type IPNFetchOptions = IPNFetchOptionsBasic | IPNFetchOptionsPost;
-
-  interface IPNFetchOptionsBasic {
-    /** The url to request. Works with magicDNS hostnames */
-    url: string;
-    /** HTTP method to use for the request */
-    method?: string;
-    /** Headers to include in the request */
-    headers?: Record<string, string[]>;
-    /** Whether to skip TLS verification */
-    // skipTLSVerify?: boolean;
-  }
-  interface IPNFetchOptionsPost {
-    /** The url to request. Works with magicDNS hostnames */
-    url: string;
-    /** HTTP method to use for the request */
-    method?: "POST";
-    /** Headers to include in the request */
-    headers?: Record<string, string[]>;
-    /** Body to send with the request */
-    body?: string;
-    /** Whether to skip TLS verification */
-    // skipTLSVerify?: boolean;
-  }
-
-  interface IPNFetchResponse {
-    /** HTTP status code */
-    status: number;
-    /** HTTP status text */
-    statusText: string;
-    /** Response headers */
-    headers: Record<string, string>;
-    /** Get response body as text */
-    text(): Promise<string>;
-  }
 }

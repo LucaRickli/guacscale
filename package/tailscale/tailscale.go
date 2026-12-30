@@ -25,9 +25,7 @@ import (
 	"log"
 	"math/rand/v2"
 	"net"
-	"net/http"
 	"net/netip"
-	"net/url"
 	"strconv"
 	"strings"
 	"syscall/js"
@@ -111,16 +109,6 @@ func newIPN(jsConfig js.Value) map[string]any {
 	log.Printf("AdvertiseTags: %v len: %v", advertiseTags, len(advertiseTags))
 
 	lpc := getOrCreateLogPolicyConfig(store)
-	// c := logtail.Config{
-	// 	Collection: lpc.Collection,
-	// 	PrivateID:  lpc.PrivateID,
-	// 	// Compressed requests set HTTP headers that are not supported by the
-	// 	// no-cors fetching mode:
-	// 	CompressLogs: false,
-	// 	HTTPC: &http.Client{Transport: &noCORSTransport{http.DefaultTransport}},
-	// }
-	// logtail := logtail.NewLogger(c, log.Printf)
-	// logf := logtail.Logf
 
 	sys := tsd.NewSystem()
 	sys.Set(store)
@@ -254,13 +242,6 @@ func newIPN(jsConfig js.Value) map[string]any {
 				args[0].String(),
 				args[1].String(),
 				args[2])
-		}),
-		"fetch": js.FuncOf(func(this js.Value, args []js.Value) any {
-			if len(args) != 1 || args[0].Type() != js.TypeObject {
-				log.Printf("Usage: fetch({ ... })")
-				return nil
-			}
-			return jsIPN.fetch(args[0])
 		}),
 		"tcp": js.FuncOf(func(this js.Value, args []js.Value) any {
 			if len(args) != 1 || args[0].Type() != js.TypeObject {
@@ -773,78 +754,6 @@ func (s *jsSSHSession) Resize(rows, cols int) error {
 	return s.session.WindowChange(rows, cols)
 }
 
-func (i *jsIPN) fetch(opt js.Value) js.Value {
-	return makePromise(func() (any, error) {
-		reqUrl := opt.Get("url")
-		if reqUrl.Type() != js.TypeString {
-			return nil, errors.New("Request url is missing")
-		}
-		parsedUrl, err := url.Parse(reqUrl.String())
-		if err != nil {
-			return nil, err
-		}
-
-		rawMethod := opt.Get("method")
-		var method string
-		if rawMethod.Type() == js.TypeString {
-			method = rawMethod.String()
-		} else {
-			method = "GET"
-		}
-
-		rawHeaders := opt.Get("headers")
-		var headers map[string][]string
-		if rawHeaders.Type() == js.TypeObject {
-			headers = copyObjectToGo(rawHeaders)
-		}
-
-		rawBody := opt.Get("body")
-
-		c := &http.Client{
-			Transport: &http.Transport{
-				DialContext: i.dialer.UserDial,
-			},
-		}
-
-		var res *http.Response
-
-		if method == "POST" && rawBody.Type() == js.TypeString {
-			res, err = c.Do(&http.Request{
-				URL:    parsedUrl,
-				Method: method,
-				Header: headers,
-				Body:   io.NopCloser(strings.NewReader(rawBody.String())),
-			})
-		} else {
-			res, err = c.Do(&http.Request{
-				URL:    parsedUrl,
-				Method: method,
-				Header: headers,
-			})
-		}
-
-		if err != nil {
-			return nil, err
-		}
-
-		return map[string]any{
-			"status":     res.StatusCode,
-			"statusText": res.Status,
-			"text": js.FuncOf(func(this js.Value, args []js.Value) any {
-				return makePromise(func() (any, error) {
-					defer res.Body.Close()
-					buf := new(bytes.Buffer)
-					if _, err := buf.ReadFrom(res.Body); err != nil {
-						return nil, err
-					}
-					return buf.String(), nil
-				})
-			}),
-			// TODO: populate a more complete JS Response object
-		}, nil
-	})
-}
-
 var localClient local.Client
 
 func (i *jsIPN) resolve(hostname js.Value) js.Value {
@@ -1078,50 +987,4 @@ func getOrCreateLogPolicyConfig(state ipn.StateStore) *logpolicy.Config {
 		log.Printf("Could not save log policy config to state store: %v", err)
 	}
 	return config
-}
-
-// noCORSTransport wraps a RoundTripper and forces the no-cors mode on requests,
-// so that we can use it with non-CORS-aware servers.
-type noCORSTransport struct {
-	http.RoundTripper
-}
-
-func (t *noCORSTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	req.Header.Set("js.fetch:mode", "no-cors")
-	resp, err := t.RoundTripper.RoundTrip(req)
-	if err == nil {
-		// In no-cors mode no response properties are returned. Populate just
-		// the status so that callers do not think this was an error.
-		resp.StatusCode = http.StatusOK
-		resp.Status = http.StatusText(http.StatusOK)
-	}
-	return resp, err
-}
-
-func copyObjectToGo(jsObj js.Value) map[string][]string {
-	goMap := make(map[string][]string)
-
-	keys := js.Global().Get("Object").Call("keys", jsObj)
-
-	for i := 0; i < keys.Length(); i++ {
-		key := keys.Index(i).String()
-		val := jsObj.Get(key)
-
-		if !val.InstanceOf(js.Global().Get("Array")) {
-			continue
-		}
-
-		arr := []string{}
-		for j := 0; j < val.Length(); j++ {
-			elem := val.Index(j)
-			if elem.Type() != js.TypeString {
-				continue
-			}
-			arr = append(arr, elem.String())
-		}
-
-		goMap[key] = arr
-	}
-
-	return goMap
 }
