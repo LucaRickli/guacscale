@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"os"
 	"time"
@@ -63,31 +64,29 @@ var serveCmd = &cobra.Command{
 			log.Info().Str("configfile", configfile).Msg("Loaded config")
 		}
 
-		router := http.NewServeMux()
-		subrouter := http.NewServeMux()
-		fileServer := http.FileServer(http.FS(frontend.Embedded))
+		log.Info().Str("addr", listenAddr).Str("base", prefix).Msg("Starting server")
 
-		router.Handle(prefix+"/", http.StripPrefix(prefix, subrouter))
-
-		subrouter.Handle("/", http.HandlerFunc(fileServer.ServeHTTP))
-
-		if config != nil {
-			subrouter.HandleFunc("/config.json", func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Content-Type", "application/json")
-				_, err := w.Write(config)
-				if err != nil {
-					log.Error().
-						Err(err).
-						Str("requestId", r.Context().Value("requestId").(string)).
-						Msg("Failed to send response")
-					http.Error(w, "", http.StatusInternalServerError)
-				}
-			})
+		if err := http.ListenAndServe(listenAddr, newLoggingMiddleware(newServeHandler(prefix, frontend.Embedded, config))); err != nil {
+			log.Fatal().Err(err).Msg("Failed to start server")
 		}
+	},
+}
 
-		subrouter.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/plain")
-			_, err := w.Write([]byte("OK"))
+// newServeHandler serves the app under prefix, with headers that keep other
+// sites from framing the console or holding a reference to its window.
+func newServeHandler(prefix string, files fs.FS, config []byte) http.Handler {
+	router := http.NewServeMux()
+	subrouter := http.NewServeMux()
+	fileServer := http.FileServer(http.FS(files))
+
+	router.Handle(prefix+"/", http.StripPrefix(prefix, subrouter))
+
+	subrouter.Handle("/", http.HandlerFunc(fileServer.ServeHTTP))
+
+	if config != nil {
+		subrouter.HandleFunc("/config.json", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, err := w.Write(config)
 			if err != nil {
 				log.Error().
 					Err(err).
@@ -96,13 +95,27 @@ var serveCmd = &cobra.Command{
 				http.Error(w, "", http.StatusInternalServerError)
 			}
 		})
+	}
 
-		log.Info().Str("addr", listenAddr).Str("base", prefix).Msg("Starting server")
-
-		if err := http.ListenAndServe(listenAddr, newLoggingMiddleware(router)); err != nil {
-			log.Fatal().Err(err).Msg("Failed to start server")
+	subrouter.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, err := w.Write([]byte("OK"))
+		if err != nil {
+			log.Error().
+				Err(err).
+				Str("requestId", r.Context().Value("requestId").(string)).
+				Msg("Failed to send response")
+			http.Error(w, "", http.StatusInternalServerError)
 		}
-	},
+	})
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		router.ServeHTTP(w, r)
+	})
 }
 
 func newLoggingMiddleware(next http.Handler) http.Handler {
